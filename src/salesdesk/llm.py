@@ -80,7 +80,7 @@ class OllamaBackend:
         from types import SimpleNamespace
         from uuid import uuid4
 
-        chat = [{"role": "system", "content": system}]
+        chat = [{"role": "system", "content": system + "\nCall research_company and run_value_model first; wait for their results before creating documents. Use exact user inputs, including implementation_cost and loaded_hourly_cost. Proposal section body must be a string; slide bullets must be a list of strings. Retry rejected calls with corrected arguments. Never claim a file exists unless its tool succeeded."}]
         names = {}
         for msg in messages:
             content = msg["content"]
@@ -102,15 +102,15 @@ class OllamaBackend:
                 for b in content:
                     if b.get("type") == "tool_result":
                         chat.append({"role": "tool", "tool_name": names[b["tool_use_id"]],
-                                     "content": b["content"]})
+                                     "content": ("ERROR: " if b.get("is_error") else "") + b["content"]})
                     elif b.get("type") == "text":
                         chat.append({"role": "user", "content": b["text"]})
         response = await self.client.chat(
-            model=self.model, messages=chat, think=False,
+            model=self.model, messages=chat, think=True,
             tools=[{"type": "function", "function": {
                 "name": t["name"], "description": t["description"],
                 "parameters": t["input_schema"]}} for t in tools],
-            options={"temperature": 0},
+            options={"temperature": 0, "num_ctx": 16384},
         )
         blocks = []
         if response.message.content:
