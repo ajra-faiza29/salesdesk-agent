@@ -23,11 +23,11 @@ class Settings:
     @classmethod
     def from_env(cls) -> Settings:
         backend = os.getenv("LLM_BACKEND", "anthropic").lower()
-        if backend not in {"anthropic", "bedrock"}:
-            raise ValueError(f"LLM_BACKEND must be 'anthropic' or 'bedrock', got {backend!r}")
+        if backend not in {"anthropic", "bedrock", "ollama"}:
+            raise ValueError(f"LLM_BACKEND must be 'anthropic', 'bedrock' or 'ollama', got {backend!r}")
         return cls(
             llm_backend=backend,
-            model=os.getenv("CLAUDE_MODEL", "claude-opus-5-5"),
+            model=os.getenv("OLLAMA_MODEL", "qwen3:8b") if backend == "ollama" else os.getenv("CLAUDE_MODEL", "claude-opus-5-5"),
             effort=os.getenv("CLAUDE_EFFORT", "medium"),
             max_tokens=int(os.getenv("CLAUDE_MAX_TOKENS", "16000")),
             max_agent_turns=int(os.getenv("MAX_AGENT_TURNS", "12")),
