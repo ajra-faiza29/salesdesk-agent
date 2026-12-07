@@ -1,0 +1,50 @@
+[project]
+name = "salesdesk-agent"
+version = "0.1.0"
+description = "A Slack sales-enablement AI agent: Claude tool calling over MCP, with Word, PowerPoint and Excel generation."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.17,<3",
+    "mcp>=2.3,<3",
+    "slack-bolt>=1.31,<2",
+    "slack-sdk>=3.49,<4",
+    "aiohttp>=3.9",
+    "python-docx>=1.2",
+    "python-pptx>=1.0",
+    "openpyxl>=3.1",
+    "opentelemetry-api>=1.30",
+    "pydantic>=2.7",
+]
+
+[project.optional-dependencies]
+bedrock = ["boto3>=1.35"]
+otel = ["opentelemetry-sdk>=1.30", "opentelemetry-exporter-otlp-proto-http>=1.30"]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[project.scripts]
+salesdesk-slack = "salesdesk.slack_app:main"
+salesdesk-tools = "salesdesk.tool_server:main"
+salesdesk-cli = "salesdesk.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+salesdesk = ["data/*.json"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

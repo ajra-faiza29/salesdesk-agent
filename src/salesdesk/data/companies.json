@@ -1,0 +1,35 @@
+{
+  "northwind-logistics": {
+    "name": "Northwind Logistics",
+    "industry": "Freight and logistics",
+    "headquarters": "Chicago, IL",
+    "employees": 4200,
+    "annual_revenue_usd": 1850000000,
+    "summary": "Mid-market freight broker running 30+ regional hubs. Recently moved its dispatch tools to the cloud and is consolidating five legacy reporting systems.",
+    "priorities": ["Cut manual dispatch reporting", "Faster quote turnaround for shippers", "Reduce churn among account managers"],
+    "tech_stack": ["Salesforce", "Snowflake", "Slack", "AWS"],
+    "recent_news": ["Opened two hubs in Texas in Q3", "Named a new Chief Digital Officer"]
+  },
+  "acme-health": {
+    "name": "Acme Health Partners",
+    "industry": "Healthcare services",
+    "headquarters": "Boston, MA",
+    "employees": 12500,
+    "annual_revenue_usd": 6100000000,
+    "summary": "Regional network of clinics and outpatient centers. Under pressure to reduce administrative overhead while keeping patient data compliant.",
+    "priorities": ["Lower admin cost per visit", "Standardize clinic operations reporting", "HIPAA-compliant automation"],
+    "tech_stack": ["Epic", "Microsoft 365", "Azure", "Tableau"],
+    "recent_news": ["Acquired three urgent-care chains", "Announced a $40M operations modernization program"]
+  },
+  "brightpath-retail": {
+    "name": "BrightPath Retail",
+    "industry": "Specialty retail",
+    "headquarters": "Denver, CO",
+    "employees": 900,
+    "annual_revenue_usd": 310000000,
+    "summary": "Outdoor-gear retailer with 85 stores and a fast-growing e-commerce channel. Small central analytics team stretched thin.",
+    "priorities": ["Weekly store performance packs", "Inventory forecasting", "Do more with a small HQ team"],
+    "tech_stack": ["Shopify Plus", "Google Workspace", "BigQuery", "Slack"],
+    "recent_news": ["E-commerce grew 38% year over year", "Launched a loyalty program"]
+  }
+}
