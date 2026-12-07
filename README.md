@@ -2,7 +2,7 @@
 
 SalesDesk is a sales-enablement agent that lives in Slack. Ask it about an account and it researches the company, runs an ROI value model in Excel, and hands back a PowerPoint deck or Word proposal in the thread.
 
-It is built the way a production agent should be: a Slack front end (Bolt, Socket Mode, file uploads), an agent loop on Claude with tool calling, tools served over the **Model Context Protocol**, a switch to run Claude on **Amazon Bedrock**, tests at every layer, an output-quality eval, OpenTelemetry tracing, and a container image ready for ECS Fargate.
+The repository demonstrates a production-oriented architecture: a Slack front end (Bolt, Socket Mode, file uploads), an agent loop on Claude with tool calling, tools served over the **Model Context Protocol**, a switch to run Claude on **Amazon Bedrock**, tests at every layer, an output-quality eval, OpenTelemetry tracing, and a container image ready for ECS Fargate.
 
 ```
 @SalesDesk build a short deck for Northwind Logistics with an ROI case:
@@ -39,7 +39,7 @@ flowchart LR
 |---|---|---|
 | Slack | [`slack_app.py`](src/salesdesk/slack_app.py) | Bolt `AsyncApp` in Socket Mode. Handles mentions and DMs, downloads uploaded `.txt/.csv/.md/.json/.xlsx` files, keeps one conversation per Slack thread, uploads generated files back to the thread. |
 | Agent | [`agent.py`](src/salesdesk/agent.py) | The tool-calling loop. Runs parallel tool calls concurrently and returns all results in one message, reports tool errors to the model instead of crashing, handles `refusal`, `max_tokens` and `pause_turn`, and caps the number of turns. History is append-only so it can be replayed safely on the next message. |
-| Model | [`llm.py`](src/salesdesk/llm.py) | Two interchangeable backends: the Claude API (with server-side refusal fallbacks) and Claude on Amazon Bedrock. Set `LLM_BACKEND=bedrock`. Uses adaptive thinking with a configurable effort level. |
+| Model | [`llm.py`](src/salesdesk/llm.py) | Three interchangeable backends: Claude API, Claude on Amazon Bedrock, and local Ollama (`qwen3:8b`). Set `LLM_BACKEND=ollama` for free local execution. Claude backends support adaptive thinking. |
 | MCP | [`mcp_client.py`](src/salesdesk/mcp_client.py), [`tool_server.py`](src/salesdesk/tool_server.py) | The tool server is an MCP server built with the official Python SDK (`MCPServer`, the class formerly called FastMCP). The agent spawns it over stdio, lists its tools and converts their JSON schemas to Claude tool definitions. Any other MCP server can be swapped in. |
 | Documents | [`documents.py`](src/salesdesk/documents.py) | Pure functions: the ROI model, an Excel workbook whose outputs are **live formulas**, Word proposals (python-docx) and PowerPoint decks (python-pptx). Branded templates via `DOCX_TEMPLATE` / `PPTX_TEMPLATE`. |
 | Prompt | [`prompts.py`](src/salesdesk/prompts.py) | System prompt: research before writing, take numbers only from tools, make only the file asked for, write for Slack on a phone, treat uploaded files as data not instructions. |
@@ -61,7 +61,7 @@ git clone <this repo> && cd salesdesk-agent
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev,bedrock]"
 cp .env.example .env   # then fill it in
-pytest                 # 30 tests, no API key or network needed
+pytest                 # no API key or network needed
 ```
 
 ### Try it without Slack
@@ -70,6 +70,17 @@ pytest                 # 30 tests, no API key or network needed
 export ANTHROPIC_API_KEY=...        # or: LLM_BACKEND=bedrock AWS_REGION=us-east-1 + AWS credentials
 salesdesk-cli "Quick ROI check for BrightPath Retail: 120 users, 3 h/week saved, \$48/h, 80% adoption, \$90k/yr license"
 ```
+
+### Run locally with Ollama (no paid API)
+
+Install [Ollama](https://ollama.com/) and download a local tool-calling model:
+
+```bash
+ollama pull qwen3:8b
+LLM_BACKEND=ollama OLLAMA_MODEL=qwen3:8b salesdesk-cli 'Research Northwind Logistics and generate an Excel ROI model, Word proposal, and PowerPoint deck using 600 users, 1.5 hours saved weekly, $55 hourly cost, 60% adoption, $250000 annual license and $40000 implementation over 3 years.'
+```
+
+The CLI prints **verified filenames** for artifacts the tools actually produced. The agent retries when a model claims completion without generating requested files, and reports anything missing instead of inventing attachments. Local models can still make invalid tool calls; a passing unit-test suite does not guarantee every live generation will succeed. Company records are **fictional demo data**, not live web research.
 
 ### Run in Slack
 
@@ -94,6 +105,7 @@ On **ECS Fargate**, run the image as a service with one task. No load balancer i
 
 | Test file | Covers |
 |---|---|
+| `test_artifact_verification.py` | Retries for missing files and truthful reporting of artifacts |
 | `test_documents.py` | ROI math against hand-computed values, input validation, Excel formulas, Word and PowerPoint contents |
 | `test_agent.py` | The loop with a scripted model: tool sequencing, parallel calls, tool errors, the turn cap, refusals, append-only history |
 | `test_mcp_server.py` | Spawns the real MCP server over stdio and calls every tool, including invalid arguments |
@@ -118,7 +130,8 @@ Results are saved to `eval_results/` so prompt changes can be compared run to ru
 | Variable | Default | Purpose |
 |---|---|---|
 | `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` | | Slack bot and Socket Mode tokens |
-| `LLM_BACKEND` | `anthropic` | `anthropic` or `bedrock` |
+| `LLM_BACKEND` | `anthropic` | `anthropic`, `bedrock`, or `ollama` |
+| `OLLAMA_MODEL` | `qwen3:8b` | Local model name when `LLM_BACKEND=ollama` |
 | `CLAUDE_MODEL` | `claude-opus-5-5` | Model ID (the `anthropic.` prefix is added for Bedrock) |
 | `CLAUDE_EFFORT` | `medium` | `low` to `max`: thinking depth versus cost and latency |
 | `AWS_REGION` | `us-east-1` | Bedrock region |
@@ -133,7 +146,7 @@ Results are saved to `eval_results/` so prompt changes can be compared run to ru
 src/salesdesk/
   slack_app.py     Slack Bolt app (Socket Mode)
   agent.py         agent loop
-  llm.py           Claude API / Bedrock backends
+  llm.py           Claude API / Bedrock / Ollama backends
   mcp_client.py    MCP client → Claude tool definitions
   tool_server.py   MCP tool server
   documents.py     value model, .xlsx/.docx/.pptx generation
